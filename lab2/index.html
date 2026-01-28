@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة إكس أو</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #333;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.screen {
+    flex: 1;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.screen.active {
+    display: flex;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 20px;
+    color: #4a4a8a;
+}
+
+input, select, button {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+}
+
+button {
+    background: #667eea;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover {
+    background: #556cd6;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.cell {
+    background: #f0f0ff;
+    border-radius: 12px;
+    height: 90px;
+    font-size: 40px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+.cell:hover {
+    background: #e0e0ff;
+}
+
+.status {
+    font-size: 18px;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+/* Footer */
+footer {
+    background: #2d2d6b;
+    color: white;
+    text-align: center;
+    padding: 10px;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Start Screen -->
+<div class="screen active" id="startScreen">
+    <div class="card">
+        <h1>🎮 لعبة إكس أو</h1>
+
+        <select id="mode">
+            <option value="1">لاعب واحد</option>
+            <option value="2">لاعبان</option>
+        </select>
+
+        <input type="text" id="player1" placeholder="اسم اللاعب الأول">
+        <input type="text" id="player2" placeholder="اسم اللاعب الثاني (اختياري)">
+
+        <button onclick="startGame()">ابدأ اللعبة</button>
+    </div>
+</div>
+
+<!-- Game Screen -->
+<div class="screen" id="gameScreen">
+    <div class="card">
+        <div class="status" id="status"></div>
+
+        <div class="board" id="board"></div>
+
+        <button onclick="resetGame()">إعادة اللعب</button>
+    </div>
+</div>
+
+<footer>
+    <div>Student Name: MOHAMMED SATI A ALMALKI (محمد ساطي عطيه المالكي)</div>
+    <div>Student ID: 446004561</div>
+    <div>Supervised by: Mohammed Ahmed Jabali</div>
+</footer>
+
+<script>
+let board = ["", "", "", "", "", "", "", "", ""];
+let currentPlayer = "X";
+let gameActive = true;
+let players = [];
+let mode = 1;
+
+const winConditions = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+];
+
+function startGame() {
+    mode = document.getElementById("mode").value;
+    const p1 = document.getElementById("player1").value || "اللاعب 1";
+    const p2 = mode == 2 ? (document.getElementById("player2").value || "اللاعب 2") : "الكمبيوتر";
+
+    players = [
+        { name: p1, symbol: "X" },
+        { name: p2, symbol: "O" }
+    ];
+
+    document.getElementById("startScreen").classList.remove("active");
+    document.getElementById("gameScreen").classList.add("active");
+
+    renderBoard();
+    updateStatus();
+}
+
+function renderBoard() {
+    const boardDiv = document.getElementById("board");
+    boardDiv.innerHTML = "";
+    board.forEach((cell, index) => {
+        const div = document.createElement("div");
+        div.className = "cell";
+        div.innerText = cell;
+        div.onclick = () => handleMove(index);
+        boardDiv.appendChild(div);
+    });
+}
+
+function handleMove(index) {
+    if (!gameActive || board[index] !== "") return;
+
+    board[index] = currentPlayer;
+    renderBoard();
+
+    if (checkWin()) {
+        document.getElementById("status").innerText = `🎉 ${getCurrentPlayer().name} فاز!`;
+        gameActive = false;
+        return;
+    }
+
+    if (!board.includes("")) {
+        document.getElementById("status").innerText = "🤝 تعادل!";
+        gameActive = false;
+        return;
+    }
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    updateStatus();
+
+    if (mode == 1 && currentPlayer === "O") {
+        setTimeout(computerMove, 500);
+    }
+}
+
+function computerMove() {
+    const emptyCells = board.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+    const move = emptyCells[Math.floor(Math.random()*emptyCells.length)];
+    handleMove(move);
+}
+
+function checkWin() {
+    return winConditions.some(condition =>
+        condition.every(index => board[index] === currentPlayer)
+    );
+}
+
+function getCurrentPlayer() {
+    return currentPlayer === "X" ? players[0] : players[1];
+}
+
+function updateStatus() {
+    document.getElementById("status").innerText =
+        `الدور على: ${getCurrentPlayer().name} (${currentPlayer})`;
+}
+
+function resetGame() {
+    board = ["", "", "", "", "", "", "", "", ""];
+    currentPlayer = "X";
+    gameActive = true;
+    renderBoard();
+    updateStatus();
+}
+</script>
+
+</body>
+</html>
